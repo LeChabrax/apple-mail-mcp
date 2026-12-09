@@ -13,6 +13,21 @@ def _reset_rate_limiter() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_mail_launch(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Les tests mockent subprocess.run et comptent ses appels : le lancement
+    masque de Mail en ajouterait. Les tests du lancement s'en dispensent par
+    le marqueur ``real_mail_launch``."""
+    if request.node.get_closest_marker("real_mail_launch"):
+        return
+    monkeypatch.setattr(
+        "apple_mail_mcp.mail_connector._ensure_mail_running_hidden",
+        lambda: None,
+    )
+
+
+@pytest.fixture(autouse=True)
 def _no_applescript_keychain_fallback(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
