@@ -35,5 +35,14 @@ def test_mail_ferme_lance_masque_avant_le_script(mock_run: MagicMock) -> None:
     cmds = _commandes(mock_run)
     ouverture = cmds.index(["/usr/bin/open", "-g", "-j", "-b", "com.apple.mail"])
     script = cmds.index(["/usr/bin/osascript", "-"])
-    assert ouverture < script
+    masquage = next(
+        i for i, c in enumerate(cmds) if "set visible" in " ".join(c)
+    )
+    assert ouverture < masquage < script
+
+
+def test_detection_vise_l_executable() -> None:
+    from apple_mail_mcp import mail_connector
+
+    assert mail_connector._MAIL_EXECUTABLE_PATTERN.endswith("MacOS/Mail$")
 
