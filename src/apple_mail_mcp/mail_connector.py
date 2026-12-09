@@ -88,12 +88,28 @@ logger = logging.getLogger(__name__)
 
 _MAIL_BUNDLE_ID = "com.apple.mail"
 _MAIL_LAUNCH_WAIT_S = 10.0
+# `pgrep -x Mail` ne voit pas Mail.app sur macOS : on vise l'executable.
+_MAIL_EXECUTABLE_PATTERN = "/Mail.app/Contents/MacOS/Mail$"
+_HIDE_MAIL_SCRIPT = (
+    'tell application "System Events" to set visible of process "Mail" to false'
+)
+
+
+def _hide_mail() -> None:
+    subprocess.run(
+        ["/usr/bin/osascript", "-e", _HIDE_MAIL_SCRIPT],
+        check=False,
+        capture_output=True,
+        timeout=10,
+    )
 
 
 def _mail_is_running() -> bool:
     return (
         subprocess.run(
-            ["/usr/bin/pgrep", "-xq", "Mail"], check=False, timeout=5
+            ["/usr/bin/pgrep", "-qf", _MAIL_EXECUTABLE_PATTERN],
+            check=False,
+            timeout=5,
         ).returncode
         == 0
     )
@@ -105,7 +121,9 @@ def _ensure_mail_running_hidden() -> None:
     Un ``tell application "Mail"`` sur un Mail ferme le lance au premier
     plan, fenetre ouverte : chaque appel du connecteur faisait surgir Mail
     devant l'utilisateur. ``open -g -j`` le lance sans focus et masque ;
-    le ``tell`` qui suit trouve le processus deja la et ne l'affiche pas.
+    ``-j`` ne suffit pas (Mail rouvre sa fenetre en demarrant) : une fois le
+    processus la, System Events le masque, et le ``tell`` qui suit ne le
+    reaffiche pas.
     """
     if _mail_is_running():
         return
@@ -118,6 +136,8 @@ def _ensure_mail_running_hidden() -> None:
     deadline = time.monotonic() + _MAIL_LAUNCH_WAIT_S
     while time.monotonic() < deadline:
         if _mail_is_running():
+            time.sleep(1.0)
+            _hide_mail()
             return
         time.sleep(0.2)
     logger.warning("Mail.app ne tourne toujours pas apres un lancement masque")
