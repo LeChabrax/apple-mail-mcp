@@ -86,6 +86,42 @@ _DEFAULT_IMAPS_PORT = 993
 
 logger = logging.getLogger(__name__)
 
+_MAIL_BUNDLE_ID = "com.apple.mail"
+_MAIL_LAUNCH_WAIT_S = 10.0
+
+
+def _mail_is_running() -> bool:
+    return (
+        subprocess.run(
+            ["/usr/bin/pgrep", "-xq", "Mail"], check=False, timeout=5
+        ).returncode
+        == 0
+    )
+
+
+def _ensure_mail_running_hidden() -> None:
+    """Lance Mail.app cache et en arriere-plan s'il ne tourne pas.
+
+    Un ``tell application "Mail"`` sur un Mail ferme le lance au premier
+    plan, fenetre ouverte : chaque appel du connecteur faisait surgir Mail
+    devant l'utilisateur. ``open -g -j`` le lance sans focus et masque ;
+    le ``tell`` qui suit trouve le processus deja la et ne l'affiche pas.
+    """
+    if _mail_is_running():
+        return
+    subprocess.run(
+        ["/usr/bin/open", "-g", "-j", "-b", _MAIL_BUNDLE_ID],
+        check=False,
+        capture_output=True,
+        timeout=15,
+    )
+    deadline = time.monotonic() + _MAIL_LAUNCH_WAIT_S
+    while time.monotonic() < deadline:
+        if _mail_is_running():
+            return
+        time.sleep(0.2)
+    logger.warning("Mail.app ne tourne toujours pas apres un lancement masque")
+
 # Strict ISO 8601 YYYY-MM-DD — search_messages's date_from/date_to filters
 # reject anything else to prevent AppleScript injection via the date clause.
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -961,6 +997,7 @@ class AppleMailConnector:
         try:
             logger.debug(f"Executing AppleScript: {script[:200]}...")
 
+            _ensure_mail_running_hidden()
             result = subprocess.run(
                 ["/usr/bin/osascript", "-"],
                 input=script,
