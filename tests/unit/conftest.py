@@ -1,5 +1,8 @@
 """Shared fixtures for unit tests."""
 
+import subprocess
+from typing import Any
+
 import pytest
 
 from apple_mail_mcp.mail_connector import AppleMailConnector
@@ -54,3 +57,26 @@ def _no_applescript_keychain_fallback(
         "_alternative_account_identifier",
         lambda self, account: None,
     )
+
+
+@pytest.fixture(autouse=True)
+def _no_real_osascript(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Aucun vrai ``osascript`` dans la suite unitaire.
+
+    Un appel AppleScript non mocke (``resolve_inbox_name`` derriere une
+    recherche, synchronisation des brouillons, dialogue de mot de passe)
+    attend 30 s sur le runner macOS, ou Mail ne repond pas : sept appels
+    suffisent a depasser le plafond de 5 min du job. Le binaire absent est
+    ce que voit deja un poste Linux, ou ces tests passent. Un test qui
+    mocke ``subprocess.run`` lui-meme remplace ce garde.
+    """
+    real_run = subprocess.run
+
+    def guarded_run(*args: Any, **kwargs: Any) -> Any:
+        cmd = args[0] if args else kwargs.get("args")
+        first = cmd[0] if isinstance(cmd, (list, tuple)) and cmd else cmd
+        if isinstance(first, str) and first.endswith("osascript"):
+            raise FileNotFoundError(first)
+        return real_run(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", guarded_run)
