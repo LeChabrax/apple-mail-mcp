@@ -155,6 +155,8 @@ OPERATION_TIERS: dict[str, str] = {
     "save_template": "cheap_reads",
     "delete_template": "cheap_reads",
     "render_template": "cheap_reads",
+    # Boites intelligentes : reecriture du plist de Mail, meme cout qu'une regle.
+    "create_smart_mailbox": "expensive_ops",
 }
 
 
