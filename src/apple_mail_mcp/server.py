@@ -1134,7 +1134,7 @@ def _resolve_id_list_to_messages(
     mailbox: str | None,
     headers_only: bool = False,
     include_attachments: bool = False,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[str]]:
     """Resolve a mixed list of ids and ``SELECTED`` tokens to message dicts.
 
     ``SELECTED`` tokens expand inline to Mail.app's current UI selection
