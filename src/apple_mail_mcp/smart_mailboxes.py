@@ -77,7 +77,7 @@ import subprocess
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 logger = logging.getLogger(__name__)
 
@@ -236,7 +236,7 @@ def read_smart_mailboxes(path: Path | None = None) -> list[dict[str, Any]]:
         return data
     # Pre-El Capitan layout: a dict wrapping the array under "mailboxes".
     if isinstance(data, dict) and isinstance(data.get("mailboxes"), list):
-        return data["mailboxes"]
+        return cast(list[dict[str, Any]], data["mailboxes"])
 
     raise SmartMailboxError(
         f"Format de plist inattendu ({type(data).__name__}), écriture refusée"
@@ -635,7 +635,7 @@ def _summarise_criteria(criteria: list[dict[str, Any]]) -> list[str]:
             return
         if header in ("NotInJunkMailbox", "NotInTrashMailbox", "NotInASpecialMailbox"):
             return
-        field = _reverse_fields.get(header, header)
+        field = _reverse_fields.get(str(header), header)
         qualifier = _reverse_quals.get(node.get("Qualifier", ""), node.get("Qualifier", ""))
         lines.append(f"{'  ' * depth}{field} {qualifier} {node.get('Expression')!r}")
 

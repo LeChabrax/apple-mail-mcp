@@ -4494,19 +4494,22 @@ class TestConfirmationEnvoi:
 
     async def test_send_email_expose_la_confirmation(self) -> None:
         import inspect
+
         from apple_mail_mcp.server import send_email
         fn = getattr(send_email, "fn", send_email)
         assert "confirmation" in inspect.signature(fn).parameters
 
     async def test_create_draft_expose_la_confirmation(self) -> None:
         import inspect
+
         from apple_mail_mcp.server import create_draft
         fn = getattr(create_draft, "fn", create_draft)
         assert "confirmation" in inspect.signature(fn).parameters
 
     async def test_les_gates_d_envoi_acceptent_la_phrase(self) -> None:
-        from apple_mail_mcp.server import _run_send_now_gates
         import inspect
+
+        from apple_mail_mcp.server import _run_send_now_gates
         assert "confirmation" in inspect.signature(_run_send_now_gates).parameters
 
     @pytest.mark.parametrize(

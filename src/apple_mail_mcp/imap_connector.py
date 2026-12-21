@@ -22,8 +22,6 @@ See ``docs/plans/2026-04-23-imap-connector-design.md``.
 
 from __future__ import annotations
 
-from email.header import decode_header, make_header
-
 import logging
 import os
 import re
@@ -35,6 +33,7 @@ from dataclasses import dataclass, field
 from datetime import date as _date
 from datetime import datetime as _datetime
 from datetime import timedelta as _timedelta
+from email.header import decode_header, make_header
 from typing import Any, cast
 
 from imapclient import DRAFT, IMAPClient

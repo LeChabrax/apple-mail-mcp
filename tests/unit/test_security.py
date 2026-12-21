@@ -234,8 +234,22 @@ class TestCheckRateLimit:
             "setup_imap",
             "list_templates", "get_template", "save_template",
             "delete_template", "render_template",
+            "create_smart_mailbox",
         }
         assert set(OPERATION_TIERS.keys()) == expected_ops
+
+    def test_every_rate_limited_call_in_server_has_a_tier(self) -> None:
+        # Un nom absent de OPERATION_TIERS leve KeyError, que l'outil rend en
+        # error_type='unknown' a chaque appel : create_smart_mailbox l'a fait.
+        import re
+        from pathlib import Path
+
+        import apple_mail_mcp.server as server_module
+
+        source = Path(server_module.__file__).read_text(encoding="utf-8")
+        called = set(re.findall(r'check_rate_limit\(\s*"([a-z_]+)"', source))
+        assert called
+        assert called - set(OPERATION_TIERS) == set()
 
     def test_tier_limits_config_exists_for_all_tiers(self) -> None:
         expected_tiers = {"cheap_reads", "expensive_ops", "sends"}
